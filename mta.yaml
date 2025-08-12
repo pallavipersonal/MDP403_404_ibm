@@ -1,0 +1,168 @@
+_schema-version: "3.1"
+ID: R2R_MDPCOMPENSATION_UPLOAD_CAPM
+description: A simple CAP project.
+version: 1.0.0
+modules:
+- name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-srv
+  type: nodejs
+  path: gen/srv
+  requires:
+  - name: MasterChef-db
+  - name: uaa_R2R_MDPCOMPENSATION_UPLOAD_CAPM
+  - name: sap_processautomation
+  - name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-destination-service
+  - name: Application-Logging-Service
+  provides:
+  - name: srv-api
+    properties:
+      srv-url: ${default-url}
+  parameters:
+    buildpack: nodejs_buildpack
+  build-parameters:
+    builder: npm
+- name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-db-deployer
+  type: hdb
+  path: gen/db
+  requires:
+  - name: MasterChef-db
+  parameters:
+    buildpack: nodejs_buildpack
+- name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-app-content
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-repo-host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:   
+    - artifacts:
+      - mdpcompverify.zip
+      name: mdpcompverify
+      target-path: resources/
+    - artifacts:
+      - mdpcompensationpost.zip
+      name: mdpcompensationpost
+      target-path: resources/
+
+- name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-destination-content
+  type: com.sap.application.content
+  requires:
+  - name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-destination-service
+    parameters:
+      content-target: true
+  - name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-repo-host
+    parameters:
+      service-key:
+        name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-repo-host-key
+  - name: uaa_R2R_MDPCOMPENSATION_UPLOAD_CAPM
+    parameters:
+      service-key:
+        name: uaa_R2R_MDPCOMPENSATION_UPLOAD_CAPM-key
+  parameters:
+    content:
+      instance:
+        destinations:
+        - Name: R2R_MDPCompensation_R2R_MDPCOMPENSATION_UPLOAD_CAPM_repo_host
+          ServiceInstanceName: R2R_MDPCOMPENSATION_UPLOAD_CAPM-html5-srv
+          ServiceKeyName: R2R_MDPCOMPENSATION_UPLOAD_CAPM-repo-host-key
+          sap.cloud.service: R2R-MDPCompensation
+        - Authentication: OAuth2UserTokenExchange
+          Name: R2R_MDPCompensation_uaa_R2R_MDPCOMPENSATION_UPLOAD_CAPM
+          ServiceInstanceName: R2R_MDPCOMPENSATION_UPLOAD_CAPM-xsuaa-service
+          ServiceKeyName: uaa_R2R_MDPCOMPENSATION_UPLOAD_CAPM-key
+          sap.cloud.service: R2R-MDPCompensation
+        existing_destinations_policy: ignore
+  build-parameters:
+    no-source: true
+
+- name: mdpcompverify
+  type: html5
+  path: app/mdpcompverify
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+- name: mdpcompensationpost
+  type: html5
+  path: app/mdp-compensation-post
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+resources:
+- name: MasterChef-db
+  type: com.sap.xs.managed-hdi-container
+  parameters:
+    config:
+      schema: Masterchef
+    service: hana
+    service-plan: hdi-shared
+- name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-repo-host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-html5-srv
+    service-plan: app-host
+- name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-destination-service
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      init_data:
+        instance:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          - Authentication: NoAuthentication
+            ClientReadTimeout: 3000000
+            HTML5.DynamicDestination: true
+            HTML5.ForwardAuthToken: true
+            HTML5.SocketReadTimeoutInSeconds: 3000
+            HTML5.Timeout: 3000000
+            Name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-srv-api
+            ProxyType: Internet
+            Type: HTTP
+            URL: ~{srv-api/srv-url}
+          existing_destinations_policy: update
+      version: 1.0.0
+    service: destination
+    service-name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-destination-service
+    service-plan: lite
+  requires:
+  - name: srv-api
+- name: uaa_R2R_MDPCOMPENSATION_UPLOAD_CAPM
+  type: org.cloudfoundry.managed-service
+  parameters:
+    path: ./xs-security.json
+    service: xsuaa
+    service-name: R2R_MDPCOMPENSATION_UPLOAD_CAPM-xsuaa-service
+    service-plan: application
+- name: sap_processautomation
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: process-automation-service
+    service-plan: standard
+- name: Application-Logging-Service
+  type: org.cloudfoundry.existing-service
+  parameters:
+    service: application-logs
+parameters:
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
+build-parameters:
+  before-all:
+  - builder: custom
+    commands:
+    - npm install --production
+    - npx -p @sap/cds-dk cds build --production

@@ -1,0 +1,128 @@
+{
+    "name": "R2R_MDPCOMPENSATION_UPLOAD_CAPM",
+    "version": "1.0.0",
+    "description": "A simple CAP project.",
+    "repository": "<Add your repository here>",
+    "license": "UNLICENSED",
+    "private": true,
+    "dependencies": {
+        "@sap-cloud-sdk/connectivity": "^3.4.0",
+        "@sap-cloud-sdk/http-client": "^3.6.0",
+        "@sap/cds": "^6.8.4",
+        "@sap/cds-hana": "^2",
+        "@sap/cds-odata-v2-adapter-proxy": "^1.9.21",
+        "@sap/textbundle": "^5.0.0",
+        "@sap/xssec": "^3",
+        "axios": "^1.4.0",
+        "cf-nodejs-logging-support": "^7.2.1",
+        "cfenv": "^1.2.4",
+        "express": "^4",
+        "group-array": "^1.0.0",
+        "hdb": "^0.19.5",
+        "passport": "^0",
+        "xlsx": "^0.18.5"
+    },
+    "scripts": {
+        "start": "cds-serve",
+        "watch-mdpcompensationupload": "cds watch --open mdpcompensationupload/webapp/index.html?sap-ui-xx-viewCache=false",
+        "undeploy": "cf undeploy R2R_MDPCOMPENSATION_UPLOAD_CAPM --delete-services --delete-service-keys --delete-service-brokers",
+        "build": "rimraf resources mta_archives && mbt build --mtar archive",
+        "deploy": "cf deploy mta_archives/archive.mtar --retries 1",
+        "watch-project1": "cds watch --open project1/webapp/index.html?sap-ui-xx-viewCache=false",        
+        "watch-mdpcompverify": "cds watch --open mdpcompverify/webapp/index.html?sap-ui-xx-viewCache=false",
+        "watch-mdp-compensation-post": "cds watch --open mdp-compensation-post/webapp/index.html?sap-ui-xx-viewCache=false"
+    },
+    "cds": {
+        "requires": {
+            "db": "hana",
+            "auth": "xsuaa",
+            "[hybrid]": {
+                "auth": "xsuaa",
+                "db": "hana"
+            },
+            "YY1_CV_GLACCOUNTVALIDATION_CDS": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "S4HanaCloud",
+                    "requestTimeout": 90000,
+                    "path": "/sap/opu/odata/sap/YY1_CV_GLACCOUNTVALIDATION_CDS"
+                }
+            },
+            "ZSB_COMPANY_GL_VALIDATE": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "S4HanaCloud",
+                    "requestTimeout": 90000,
+                    "path": "/sap/opu/odata/sap/ZSB_COMPANY_GL_VALIDATE",
+                    "csrf": true,
+                    "csrfInBatch": true
+                }
+            },
+            "YY1_CV_COSTCENTERCOMPANY_CDS": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "S4HanaCloud",
+                    "requestTimeout": 90000,
+                    "path": "/sap/opu/odata/sap/YY1_CV_COSTCENTERCOMPANY_CDS"
+                }
+            },
+            "YY1_CV_EXTERNALTOPERSON_CDS": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "S4HanaCloud",
+                    "requestTimeout": 90000,
+                    "path": "/sap/opu/odata/sap/YY1_CV_EXTERNALTOPERSON_CDS"
+                }
+            },
+            "GLPOSTING_CUSTOM_API": {
+                "kind": "rest",
+                "credentials": {
+                    "destination": "S4HanaCloud",
+                    "requestTimeout": 90000,
+                    "path": "/sap/bc/http/sap/ZSRV_JEV_API"
+                }
+            },
+            "GRPOSTING_STANDARD_API": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "S4HanaCloud",
+                    "requestTimeout": 90000,
+                    "path": "/sap/opu/odata4/sap/api_cnsldtngrpjrnlentr/srvd_a2x/sap/cnsldtngroupjournalentry/0001",
+                    "csrf": true
+                }
+            },
+            "CONSTANTSAPI": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "BTP-MasterChef-Destination",
+                    "path": "/odata/v4/constant"
+                }
+            },
+            "HardCode": {
+                "kind": "odata",
+                "credentials": {
+                    "destination": "BTP-MasterChef-Destination",
+                    "path": "/odata/v4/constant"
+                }
+            },
+            "rest_api": {
+                "kind": "rest",
+                "credentials": {
+                    "url": "https://bcg-sap-btp-dev.authentication.us10.hana.ondemand.com",
+                    "forwardAuthToken": true
+                }
+            }
+        },
+        "hana": {
+            "deploy-format": "hdbtable"
+        }
+    },
+    "devDependencies": {
+        "@sap/ux-specification": "^1.120.1",
+        "rimraf": "^3.0.2"
+    },
+    "sapux": [        
+        "app/mdpcompverify",
+        "app/mdp-compensation-post"
+    ]
+}
